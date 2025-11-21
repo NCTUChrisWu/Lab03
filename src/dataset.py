@@ -11,24 +11,20 @@ import random  # 新增這個
 CLASS_COLS = ["normal", "bacteria", "virus", "COVID-19"]
 
 class CLAHETransform:
-    """
-    自定義 Transform: 針對 X-ray 增強局部對比度
-    修改點：加入機率 p，讓它變成隨機觸發，避免過度改變所有圖片
-    """
+   
+    # 自定義 Transform: 針對 X-ray 增強局部對比度
+    # 加入機率 p，讓它變成隨機觸發，避免過度改變所有圖片
+
     def __init__(self, clip_limit=2.0, tile_grid_size=(8, 8), p=0.5):
         self.clahe = cv2.createCLAHE(clipLimit=clip_limit, tileGridSize=tile_grid_size)
         self.p = p  # 觸發機率
 
     def __call__(self, img):
-        # 1. 隨機決定要不要做
+        #   隨機決定要不要做
         if random.random() > self.p:
             return img
-
-        # 2. 轉成 numpy
         img_np = np.array(img)
-        
-        # 3. 如果是 RGB，轉 Lab 做 L channel 增強 (這是正確的)
-        # PIL 讀進來是 RGB，所以用 COLOR_RGB2LAB 是對的
+ 
         if len(img_np.shape) == 3:
             lab = cv2.cvtColor(img_np, cv2.COLOR_RGB2LAB)
             l, a, b = cv2.split(lab)
@@ -41,7 +37,6 @@ class CLAHETransform:
         return Image.fromarray(img_np)
 
 class CXRDataset(Dataset):
-    # ... (這部分不用改，原本是對的) ...
     def __init__(self, df, img_dir, transform=None, is_test=False):
         self.df = df.reset_index(drop=True)
         self.img_dir = Path(img_dir)
@@ -70,14 +65,12 @@ class CXRDataset(Dataset):
         return img, label
 
 def build_label_mapping():
-    # ... (原本是對的) ...
     label_to_idx = {"normal": 0, "bacteria": 1, "virus": 2, "COVID-19": 3}
     idx_to_label = {v: k for k, v in label_to_idx.items()}
     print("Label mapping:", label_to_idx)
     return label_to_idx, idx_to_label
 
 def create_dataloaders(data_dir, batch_size=32, num_workers=4, img_size=224, aug_level="light"):
-    # ... (路徑讀取部分不用改) ...
     data_dir = Path(data_dir)
     train_csv = data_dir / "train_data.csv"
     val_csv = data_dir / "val_data.csv"
@@ -92,7 +85,6 @@ def create_dataloaders(data_dir, batch_size=32, num_workers=4, img_size=224, aug
     # ---- Augmentation strategies ----
     if aug_level == "none":
         train_transform = T.Compose([
-            # 移除 CLAHE，保持純淨的 baseline
             T.Resize((img_size, img_size)),
             T.ToTensor(),
             T.Normalize(mean=[0.485, 0.456, 0.406], std=[0.229, 0.224, 0.225]),
@@ -118,15 +110,15 @@ def create_dataloaders(data_dir, batch_size=32, num_workers=4, img_size=224, aug
 
     elif aug_level == "strong":
         train_transform = T.Compose([
-            # 1. 加入隨機 CLAHE (p=0.5, clip_limit 降為 2.0 以內比較安全)
+            # 加入隨機 CLAHE (p=0.5, )
             CLAHETransform(clip_limit=2.0, p=0.5), 
 
-            # 2. Resize Crop
+            # Resize Crop
             T.RandomResizedCrop(img_size, scale=(0.6, 1.0)),
             T.RandomHorizontalFlip(p=0.5),
             T.RandomRotation(15),
             
-            # 3. ColorJitter 稍微減弱一點，避免跟 CLAHE 打架
+            #  ColorJitter 稍微減弱一點，避免跟 CLAHE 打架
             T.ColorJitter(
                 brightness=0.1,  # 原本 0.2
                 contrast=0.1,    # 原本 0.2 (因為有 CLAHE 了)
@@ -139,7 +131,6 @@ def create_dataloaders(data_dir, batch_size=32, num_workers=4, img_size=224, aug
     else:
         raise ValueError(f"Unknown aug_level: {aug_level}")
 
-    # ... (Val transform 和 DataLoader 部分不用改) ...
     val_transform = T.Compose([
         T.Resize((img_size, img_size)),
         T.CenterCrop(img_size),
