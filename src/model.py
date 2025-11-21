@@ -15,7 +15,5 @@ def create_model(model_name, num_classes, pretrained=True):
 
 
 def count_parameters(model):
-    """
-    小工具：統計需要訓練的參數量（M parameters）
-    """
+    # 小工具：統計需要訓練的參數量（M parameters）
     return sum(p.numel() for p in model.parameters() if p.requires_grad)
