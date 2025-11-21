@@ -115,10 +115,10 @@ def eval_one_epoch(model, dataloader, criterion, device, epoch):
 
 
 def generate_submission(model, data_dir, idx_to_label, device, out_csv):
-    """
-    加入 TTA (Test Time Augmentation) 的版本
-    策略：預測 (原圖) + 預測 (水平翻轉圖)，然後取平均
-    """
+   
+    # 加入 TTA
+    # 策略：預測 (原圖) + 預測 (水平翻轉圖)，然後取平均
+  
     data_dir = Path(data_dir)
     test_img_dir = data_dir / "test_images"
     test_csv_path = data_dir / "test_data.csv"
@@ -284,8 +284,6 @@ def main():
             print(f"[Warning] {args.save_path} not found, use current model weights.")
         else:
             best_state = torch.load(args.save_path, map_location=device)
-            # 如果是從 DataParallel 存的，key 會長成 "module.xxx"
-            # 這裡自動把 "module." 拿掉，讓單卡模型也能吃
             if isinstance(best_state, dict) and any(k.startswith("module.") for k in best_state.keys()):
                 from collections import OrderedDict
                 new_state = OrderedDict()
